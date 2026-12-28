@@ -1,0 +1,13 @@
+{
+  "name": "事务台 · 工作进展",
+  "short_name": "事务台",
+  "description": "离线优先的工作待办与进展记录工具",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f4",
+  "theme_color": "#f6f7f4",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
