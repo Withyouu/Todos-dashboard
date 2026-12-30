@@ -2,8 +2,10 @@
   "use strict";
 
   const STORAGE_KEY = "withyouu.todos-dashboard.v1";
-  const STATUSES = ["todo", "doing", "done"];
-  const STATUS_LABELS = { todo: "待开始", doing: "进行中", done: "已完成" };
+  const STATUSES = ["doing", "done"];
+  const LEGACY_STATUSES = ["todo", ...STATUSES];
+  const CATEGORIES = ["routine", "chore"];
+  const STATUS_LABELS = { doing: "进行中", done: "已完成" };
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const today = localDateString(new Date());
@@ -12,6 +14,7 @@
   let tagFilter = "all";
   let draftTags = [];
   let activityExpanded = false;
+  const doneExpanded = { routine: false, chore: false };
 
   function localDateString(date) {
     const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
@@ -39,14 +42,20 @@
 
   function validTask(task) {
     return task && typeof task.id === "string" && typeof task.title === "string"
-      && task.title.trim() && STATUSES.includes(task.status)
+      && task.title.trim() && LEGACY_STATUSES.includes(task.status)
+      && (task.category === undefined || CATEGORIES.includes(task.category))
       && (task.tags === undefined || (Array.isArray(task.tags) && task.tags.every((tag) => typeof tag === "string")))
       && Array.isArray(task.logs)
       && task.logs.every((log) => typeof log.id === "string" && typeof log.date === "string" && typeof log.note === "string");
   }
 
   function normalizeTask(task) {
-    const normalized = { ...task, tags: normalizeTags(task.tags) };
+    const normalized = {
+      ...task,
+      status: task.status === "todo" ? "doing" : task.status,
+      category: CATEGORIES.includes(task.category) ? task.category : "chore",
+      tags: normalizeTags(task.tags),
+    };
     delete normalized.priority;
     delete normalized.owner;
     return normalized;
@@ -113,7 +122,7 @@
       return !query || [task.title, task.description, ...task.tags, ...task.logs.map((log) => log.note)]
         .join(" ").toLocaleLowerCase().includes(query);
     }).sort((a, b) => {
-      if (a.status === "done") return (b.updatedAt || "").localeCompare(a.updatedAt || "");
+      if (a.status === "done") return (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || "");
       if (!a.dueDate) return b.dueDate ? 1 : (b.createdAt || "").localeCompare(a.createdAt || "");
       if (!b.dueDate) return -1;
       return a.dueDate.localeCompare(b.dueDate);
@@ -184,33 +193,24 @@
       : '查看全部记录 <span aria-hidden="true">→</span>';
   }
 
-  function renderStats() {
-    const activeCount = tasks.filter((task) => task.status === "doing").length;
-    const doneCount = tasks.filter((task) => task.status === "done").length;
-    const now = new Date(`${today}T00:00:00`);
-    const upcoming = tasks.filter((task) => {
-      if (!task.dueDate || task.status === "done") return false;
-      const days = (new Date(`${task.dueDate}T00:00:00`) - now) / 86400000;
-      return days >= 0 && days <= 7;
-    }).length;
-    $("#total-count").textContent = tasks.length;
-    $("#active-count").textContent = activeCount;
-    $("#due-count").textContent = upcoming;
-    $("#done-count").textContent = doneCount;
-    $("#done-caption").textContent = tasks.length ? `占全部事项 ${Math.round((doneCount / tasks.length) * 100)}%` : "完成的每一步都算数";
-    $("#nav-count").textContent = tasks.filter((task) => task.status !== "done").length;
-  }
-
   function render() {
     renderTagControls();
-    for (const status of STATUSES) {
-      const items = visibleTasks(status);
-      $(`#count-${status}`).textContent = items.length;
-      $(`#list-${status}`).innerHTML = items.length
-        ? items.map(taskCard).join("")
-        : `<div class="empty-column"><span class="empty-column-mark">＋</span><span>${searchTerm || tagFilter !== "all" ? "没有符合条件的待办" : "还没有事项"}</span></div>`;
+    for (const category of CATEGORIES) {
+      for (const status of STATUSES) {
+        const items = visibleTasks(status).filter((task) => task.category === category);
+        const visibleItems = status === "done" && !doneExpanded[category] ? items.slice(0, 3) : items;
+        $(`#count-${category}-${status}`).textContent = items.length;
+        $(`#list-${category}-${status}`).innerHTML = visibleItems.length
+          ? visibleItems.map(taskCard).join("")
+          : `<div class="empty-column"><span class="empty-column-mark">＋</span><span>${searchTerm || tagFilter !== "all" ? "没有符合条件的事项" : "还没有事项"}</span></div>`;
+        if (status === "done") {
+          const toggle = $(`[data-toggle-done="${category}"]`);
+          toggle.hidden = items.length <= 3;
+          toggle.setAttribute("aria-expanded", String(doneExpanded[category]));
+          toggle.innerHTML = doneExpanded[category] ? "收起" : "查看更多";
+        }
+      }
     }
-    renderStats();
     renderActivity();
   }
 
@@ -222,13 +222,14 @@
     window.setTimeout(() => toast.remove(), 3200);
   }
 
-  function openTaskForm(task = null, status = "todo") {
+  function openTaskForm(task = null, category = "chore") {
     $("#task-form").reset();
     $("#task-id").value = task?.id || "";
     $("#task-title").value = task?.title || "";
     $("#task-description").value = task?.description || "";
     $("#task-due-date").value = task?.dueDate || "";
-    $("#task-status").value = task?.status || status;
+    $("#task-status").value = task?.status || "doing";
+    $("#task-category").value = task?.category || category;
     draftTags = [...(task?.tags || [])];
     renderTagControls();
     $("#task-modal-title").textContent = task ? "编辑待办" : "新建待办";
@@ -279,6 +280,7 @@
       description: $("#task-description").value.trim(),
       dueDate: $("#task-due-date").value,
       status: $("#task-status").value,
+      category: $("#task-category").value,
       tags: normalizeTags(draftTags),
       createdAt: existing?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -323,7 +325,7 @@
   function cycleStatus(id) {
     const task = tasks.find((item) => item.id === id);
     if (!task) return;
-    const nextStatus = STATUSES[(STATUSES.indexOf(task.status) + 1) % STATUSES.length];
+    const nextStatus = task.status === "doing" ? "done" : "doing";
     const previous = tasks;
     tasks = tasks.map((item) => item.id === id ? { ...item, status: nextStatus, updatedAt: new Date().toISOString() } : item);
     if (!persist()) { tasks = previous; return; }
@@ -367,7 +369,7 @@
     render();
 
     $("#new-task-button").addEventListener("click", () => openTaskForm());
-    $$(".column-add").forEach((button) => button.addEventListener("click", () => openTaskForm(null, button.dataset.addStatus)));
+    $$("[data-add-category]").forEach((button) => button.addEventListener("click", () => openTaskForm(null, button.dataset.addCategory)));
     $("#task-form").addEventListener("submit", saveTask);
     $("#log-form").addEventListener("submit", saveLog);
     $("#search-input").addEventListener("input", (event) => { searchTerm = event.target.value; render(); });
@@ -389,6 +391,13 @@
         const tag = removeTag.dataset.removeTag.toLocaleLowerCase();
         draftTags = draftTags.filter((current) => current.toLocaleLowerCase() !== tag);
         renderTagControls();
+        return;
+      }
+      const doneToggle = event.target.closest("[data-toggle-done]");
+      if (doneToggle) {
+        const category = doneToggle.dataset.toggleDone;
+        doneExpanded[category] = !doneExpanded[category];
+        render();
         return;
       }
       const openTarget = event.target.closest("[data-open-task]");
