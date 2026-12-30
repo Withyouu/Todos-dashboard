@@ -19,7 +19,7 @@
         </a>
         <div class="workspace-label">工作空间</div>
         <nav class="main-nav" aria-label="主导航">
-          <a class="nav-link active" href="#board"><span class="nav-icon">▦</span>待办看板<span id="nav-count" class="nav-count">0</span></a>
+          <a class="nav-link active" href="#board"><span class="nav-icon">▦</span>待办看板</a>
           <a class="nav-link" href="#activity"><span class="nav-icon">◷</span>进展回溯</a>
         </nav>
         <div class="sidebar-bottom">
@@ -52,29 +52,6 @@
           <button class="primary-button" id="new-task-button" type="button"><span aria-hidden="true">＋</span> 新建待办</button>
         </section>
 
-        <section class="stats-grid" aria-label="待办概览">
-          <article class="stat-card stat-total">
-            <div class="stat-top"><span>全部待办</span><span class="stat-icon">▦</span></div>
-            <div class="stat-value" id="total-count">0</div>
-            <div class="stat-caption">持续推进，逐项落实</div>
-          </article>
-          <article class="stat-card">
-            <div class="stat-top"><span>正在进行</span><span class="stat-icon icon-blue">◒</span></div>
-            <div class="stat-value" id="active-count">0</div>
-            <div class="stat-caption">当前聚焦的事项</div>
-          </article>
-          <article class="stat-card">
-            <div class="stat-top"><span>即将到期</span><span class="stat-icon icon-amber">◷</span></div>
-            <div class="stat-value" id="due-count">0</div>
-            <div class="stat-caption">未来 7 天内需要跟进</div>
-          </article>
-          <article class="stat-card">
-            <div class="stat-top"><span>已完成</span><span class="stat-icon icon-green">✓</span></div>
-            <div class="stat-value" id="done-count">0</div>
-            <div class="stat-caption" id="done-caption">完成的每一步都算数</div>
-          </article>
-        </section>
-
         <section class="board-section">
           <div class="board-toolbar">
             <div class="board-title-group">
@@ -84,7 +61,7 @@
             <div class="board-tools">
               <label class="search-box">
                 <span aria-hidden="true">⌕</span>
-                <input id="search-input" type="search" placeholder="搜索待办…" aria-label="搜索待办" />
+                <input id="search-input" type="search" placeholder="搜索事项…" aria-label="搜索事项" />
                 <kbd>/</kbd>
               </label>
               <label class="filter-select">
@@ -95,18 +72,32 @@
               </label>
             </div>
           </div>
-          <div class="board" id="board-columns" aria-live="polite">
-            <section class="board-column" data-status="todo">
-              <div class="column-heading"><div><span class="column-dot dot-todo"></span><h3>待开始</h3><span class="column-count" id="count-todo">0</span></div><button class="column-add" data-add-status="todo" type="button" aria-label="添加待开始事项">＋</button></div>
-              <div class="task-list" id="list-todo"></div>
+          <div class="board-modules" id="board-columns" aria-live="polite">
+            <section class="task-module" data-category="routine">
+              <header class="module-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>ROUTINE</div><h3>例行事项</h3><p>持续跟进的日常安排</p></div><button class="primary-button module-add" data-add-category="routine" type="button"><span aria-hidden="true">＋</span> 新建例行事项</button></header>
+              <div class="board module-board">
+                <section class="board-column active-column" data-status="doing">
+                  <div class="column-heading"><div><span class="column-dot dot-doing"></span><h4>进行中</h4><span class="column-count" id="count-routine-doing">0</span></div><button class="column-add" data-add-category="routine" type="button" aria-label="添加例行事项">＋</button></div>
+                  <div class="task-list" id="list-routine-doing"></div>
+                </section>
+                <section class="board-column completed-column" data-status="done">
+                  <div class="column-heading"><div><span class="column-dot dot-done"></span><h4>已完成</h4><span class="column-count" id="count-routine-done">0</span></div><button class="text-button completed-toggle" data-toggle-done="routine" type="button" aria-expanded="false" hidden>查看更多</button></div>
+                  <div class="task-list" id="list-routine-done"></div>
+                </section>
+              </div>
             </section>
-            <section class="board-column" data-status="doing">
-              <div class="column-heading"><div><span class="column-dot dot-doing"></span><h3>进行中</h3><span class="column-count" id="count-doing">0</span></div><button class="column-add" data-add-status="doing" type="button" aria-label="添加进行中事项">＋</button></div>
-              <div class="task-list" id="list-doing"></div>
-            </section>
-            <section class="board-column" data-status="done">
-              <div class="column-heading"><div><span class="column-dot dot-done"></span><h3>已完成</h3><span class="column-count" id="count-done">0</span></div><button class="column-add" data-add-status="done" type="button" aria-label="添加已完成事项">＋</button></div>
-              <div class="task-list" id="list-done"></div>
+            <section class="task-module" data-category="chore">
+              <header class="module-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>ONE-OFFS</div><h3>琐事</h3><p>需要处理的零散事项</p></div><button class="primary-button module-add" data-add-category="chore" type="button"><span aria-hidden="true">＋</span> 新建琐事</button></header>
+              <div class="board module-board">
+                <section class="board-column active-column" data-status="doing">
+                  <div class="column-heading"><div><span class="column-dot dot-doing"></span><h4>进行中</h4><span class="column-count" id="count-chore-doing">0</span></div><button class="column-add" data-add-category="chore" type="button" aria-label="添加琐事">＋</button></div>
+                  <div class="task-list" id="list-chore-doing"></div>
+                </section>
+                <section class="board-column completed-column" data-status="done">
+                  <div class="column-heading"><div><span class="column-dot dot-done"></span><h4>已完成</h4><span class="column-count" id="count-chore-done">0</span></div><button class="text-button completed-toggle" data-toggle-done="chore" type="button" aria-expanded="false" hidden>查看更多</button></div>
+                  <div class="task-list" id="list-chore-done"></div>
+                </section>
+              </div>
             </section>
           </div>
         </section>
@@ -134,8 +125,9 @@
         <label class="form-field"><span>事项说明</span><textarea id="task-description" rows="3" maxlength="600" placeholder="补充背景、目标或相关信息…"></textarea></label>
         <div class="form-row">
           <label class="form-field"><span>截止日期</span><input id="task-due-date" type="date" /></label>
-          <label class="form-field"><span>当前状态</span><select id="task-status"><option value="todo">待开始</option><option value="doing">进行中</option><option value="done">已完成</option></select></label>
+          <label class="form-field"><span>事项类型</span><select id="task-category"><option value="routine">例行事项</option><option value="chore">琐事</option></select></label>
         </div>
+        <input id="task-status" type="hidden" value="doing" />
         <div class="form-field">
           <span>标签</span>
           <div class="tag-input-row">
